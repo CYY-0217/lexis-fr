@@ -22,6 +22,16 @@
 
   FV.route = { view: 'home', params: {} };
   FV.backTo = 'home';
+  /* A real stack, not one slot: dictionary -> entry -> study card -> back
+     has to return through the entry with its id, not to a blank page. */
+  var navStack = [];
+  FV.navStack = navStack;
+
+  function show(v, params) {
+    FV.route = { view: v, params: params || {} };
+    FV.render();
+    window.scrollTo(0, 0);
+  }
 
   function announce(text) {
     if (!status || !text) return;
@@ -96,9 +106,20 @@
 
   FV.go = function (v, params) {
     if (FV.route.view !== 'detail') FV.backTo = FV.route.view;
-    FV.route = { view: v, params: params || {} };
-    FV.render();
-    window.scrollTo(0, 0);
+    if (FV.route.view) {
+      navStack.push({ view: FV.route.view, params: FV.route.params || {} });
+      if (navStack.length > 30) navStack.shift();
+    }
+    show(v, params);
+  };
+
+  FV.back = function () {
+    var prev = navStack.pop();
+    if (!prev) {
+      show('home', {});
+      return;
+    }
+    show(prev.view, prev.params);
   };
 
   FV.actions.detail = function (d) {
@@ -211,7 +232,7 @@
       } else if (v === 'player') {
         e.preventDefault();
         FV.actions.playerClose();
-      } else if (v === 'detail') {
+      } else if (v === 'detail' || v === 'dictEntry') {
         e.preventDefault();
         FV.actions.back();
       }

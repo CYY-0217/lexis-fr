@@ -5,31 +5,31 @@
    network first for the shell, so an update lands on the next visit. The
    dictionary files are large, so they are cached on first use and refreshed in
    the background. */
-var VERSION = 'lexis-fr-v5-20261209n';
+var VERSION = 'lexis-fr-v5-20261209q';
 var SHELL = [
   './',
   './index.html',
-  './styles.css?v=20261209n',
-  './manifest.webmanifest?v=20261209n',
+  './styles.css?v=20261209q',
+  './manifest.webmanifest?v=20261209q',
   './icon.svg',
-  './data/books.js?v=20261209n',
-  './data/credits.js?v=20261209n',
-  './data/grammar.js?v=20261209n',
-  './data/pairs.js?v=20261209n',
-  './js/core.js?v=20261209n',
-  './js/store.js?v=20261209n',
-  './js/scheduler.js?v=20261209n',
-  './js/conjugate.js?v=20261209n',
-  './js/drills.js?v=20261209n',
-  './js/audio.js?v=20261209n',
-  './js/session.js?v=20261209n',
-  './js/ui-study.js?v=20261209n',
-  './js/ui-main.js?v=20261209n',
-  './js/ui-aux.js?v=20261209n',
-  './js/dictionary.js?v=20261209n',
-  './js/main.js?v=20261209n'
+  './data/books.js?v=20261209q',
+  './data/credits.js?v=20261209q',
+  './data/grammar.js?v=20261209q',
+  './data/pairs.js?v=20261209q',
+  './js/core.js?v=20261209q',
+  './js/store.js?v=20261209q',
+  './js/scheduler.js?v=20261209q',
+  './js/conjugate.js?v=20261209q',
+  './js/drills.js?v=20261209q',
+  './js/audio.js?v=20261209q',
+  './js/session.js?v=20261209q',
+  './js/ui-study.js?v=20261209q',
+  './js/ui-main.js?v=20261209q',
+  './js/ui-aux.js?v=20261209q',
+  './js/dictionary.js?v=20261209q',
+  './js/main.js?v=20261209q'
 ];
-var DATA = ['./data/words.js?v=20261209n', './data/forms.js?v=20261209n'];
+var DATA = ['./data/words.js?v=20261209q', './data/forms.js?v=20261209q'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(

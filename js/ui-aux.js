@@ -273,17 +273,6 @@
     }
 
     html += '<div class="list dense">';
-    extra.forEach(function (x) {
-      var rec = FV.dict.resolve(x.id);
-      if (!rec) return;
-      html +=
-        '<div class="row-item">' +
-        '<button class="row-main search-row" data-act="openDict" data-id="' + esc(x.id) + '">' +
-        '<b lang="fr">' + esc(rec.fr) + '</b>' +
-        '<span>' + esc(rec.gloss || (rec.gram && rec.gram.senses && rec.gram.senses[0] && rec.gram.senses[0].gloss) || '') + '</span>' +
-        '<span class="row-meta">' + esc(rec.pos) + '</span>' +
-        '</button></div>';
-    });
     results.forEach(function (w) {
       html +=
         '<div class="row-item">' +
@@ -295,6 +284,17 @@
         '<div class="row-actions">' +
         '<button class="icon-btn" data-act="detail" data-id="' + esc(w.id) + '" title="Study card" aria-label="Study card">' + ICON.more + '</button>' +
         '</div></div>';
+    });
+    extra.forEach(function (x) {
+      var rec = FV.dict.resolve(x.id);
+      if (!rec) return;
+      html +=
+        '<div class="row-item">' +
+        '<button class="row-main search-row" data-act="openDict" data-id="' + esc(x.id) + '">' +
+        '<b lang="fr">' + esc(rec.fr) + '</b>' +
+        '<span>' + esc(rec.gloss || (rec.gram && rec.gram.senses && rec.gram.senses[0] && rec.gram.senses[0].gloss) || '') + '</span>' +
+        '<span class="row-meta">' + esc(rec.pos) + '</span>' +
+        '</button></div>';
     });
     html += '</div></div>';
     return html;
@@ -465,8 +465,7 @@
   };
 
   ACTIONS.back = function () {
-    var to = FV.backTo && FV.backTo !== 'detail' ? FV.backTo : 'home';
-    FV.go(to);
+    FV.back();
   };
 
   ACTIONS.lookup = function (d) {
