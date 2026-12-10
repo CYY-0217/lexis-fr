@@ -222,9 +222,19 @@
       FV.actions.spellHint();
       return;
     }
+    if (key === 'escape' && FV.lookupOpen && FV.lookupOpen()) {
+      e.preventDefault();
+      FV.closeLookup();
+      return;
+    }
     if (key === 'escape' && FV.wordPopOpen && FV.wordPopOpen()) {
       e.preventDefault();
       FV.closeWordPop();
+      return;
+    }
+    /* With a dictionary sheet open, the card behind it must not take Q/W/
+       Space grades. Input inside the sheet still types normally. */
+    if ((FV.lookupOpen && FV.lookupOpen()) || (FV.wordPopOpen && FV.wordPopOpen())) {
       return;
     }
     if (key === 'escape') {

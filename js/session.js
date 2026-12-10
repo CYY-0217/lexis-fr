@@ -318,6 +318,14 @@
       store.save();
     },
 
+    /* Pull-down lookup: only after this card has been answered. "See answer"
+       counts as answered; merely peeking at the mask does not. */
+    canLookup: function () {
+      if (!S || S.mode !== 'study' || S.readonly) return false;
+      if (S.q && S.q.type === 'grammar') return false;
+      return !!(S.revealed || S.verdict);
+    },
+
     /* The current grammar question, if the word queue is finished. */
     grammarQuestion: function () {
       if (!S || S.mode !== 'study' || S.readonly || S.queue.length) return null;

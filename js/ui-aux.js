@@ -56,6 +56,7 @@
     html += segField('groupSize', 'Words per group', 'The original ships 10, 15 and 20.', [[10, '10'], [15, '15'], [20, '20'], [30, '30'], [50, '50']]);
     html += numField('firstReviewDays', 'First review after', 'Days. The original reviews a new word the next day.', 1, 7);
     html += boolField('listenItem', 'Listening item', 'Adds an audio-only round. Turns the 3 rounds into 4, as the original does.');
+    html += boolField('pullLookup', 'Pull down to look up', 'Unlocks after you answer a card. The dictionary never grades or advances.');
     html += segField('reviewModes', 'Review question', 'Mixed rotates through all three, the way the original\'s review scoring does.', [
       ['mixed', 'Mixed'], ['meaning', 'Word → meaning'], ['reverse', 'Meaning → word'], ['listen', 'Listen']
     ]);

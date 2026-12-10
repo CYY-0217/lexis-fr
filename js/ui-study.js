@@ -423,6 +423,27 @@
     return html + '</div>';
   }
 
+  /* ------------------------------------------------------ pull handle
+
+     A visible grabber, not a whole-card gesture: a long answer card has to
+     keep scrolling normally. Before the card is answered the handle is grey
+     and only explains the rule; after the answer it opens the lookup drawer. */
+
+  function pullHandle() {
+    if (store.state.settings.pullLookup === false) return '';
+    var S = FV.session.current;
+    if (!S || S.readonly) return '';
+    var ready = FV.session.canLookup();
+    return (
+      '<div class="pull-handle ' + (ready ? 'ready' : 'locked') + '" data-act="pullLookup" ' +
+      'role="button" tabindex="0" aria-label="' +
+      (ready ? 'Pull down to look up a word' : 'Answer first, then pull down to look up') + '">' +
+      '<span class="ph-bar"></span>' +
+      '<span class="ph-label">' + (ready ? 'Pull down to look up' : 'Answer first') + '</span>' +
+      '</div>'
+    );
+  }
+
   /* ---------------------------------------------------------- study view */
 
   VIEWS.study = function () {
@@ -445,6 +466,7 @@
     var html = '<div class="learn immersive">';
     html += topbar(S, id, st);
     html += '<div class="lcard">';
+    html += pullHandle();
     html += wordArea(w, q, st, shown, S);
     html += questionBody(S, w, st, shown);
     if (shown) html += '<div class="ldetail">' + answerHtml(w, simple, q) + '</div>';

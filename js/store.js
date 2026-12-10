@@ -31,6 +31,7 @@
     ttsVoice: { type: 'str', def: '' },
     showFalseFriends: { type: 'bool', def: true },
     showExampleTrans: { type: 'bool', def: true },
+    pullLookup: { type: 'bool', def: true },
     theme: { type: 'enum', values: ['light', 'dark', 'black', 'auto'], def: 'light' },
     sleepTimer: { type: 'int', min: 0, max: 180, def: 0 }
   };
