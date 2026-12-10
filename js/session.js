@@ -82,6 +82,9 @@
     var before = store.peek(id).stage;
     var res = sched.grade(id, button, ms);
     if (res.ignored) {
+      /* The word was marked known or mastered outside this session; it still
+         left the group, so it has to count toward the group's progress. */
+      if (S.retired.indexOf(id) < 0) S.retired.push(id);
       removeFromQueue(id);
       return 'ignored';
     }
