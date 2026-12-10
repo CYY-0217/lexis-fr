@@ -49,12 +49,9 @@
   /* ---------------------------------------------------------- fragments */
 
   function topbar(S, id, st) {
-    /* Marked-known words leave the queue but still count as handled in this
-       group; otherwise a 20-word group ends at "9 / 20" and looks broken. */
-    var done = Math.min(
-      S.finished.length + S.retired.length + (S.queue.length ? 1 : 0),
-      S.total
-    );
+    /* Only finished and marked-known words count. The card on screen is still
+       in progress, so the very first card reads 0 / 20, not 1 / 20. */
+    var done = Math.min(S.finished.length + S.retired.length, S.total);
     return (
       '<div class="lnav">' +
       '<button class="icon-btn" data-act="quit" title="Back (Esc)" aria-label="Back">' + ICON.back + '</button>' +
