@@ -697,16 +697,22 @@
     if (!S || S.mode !== 'study') return;
     FV.session.next();
     FV.render();
+    /* A long answer card can leave the page scrolled down; the next card
+       should start at its top, where the word and the lookup handle are. */
+    window.scrollTo(0, 0);
   };
 
   ACTIONS.prevWord = function () {
-    if (FV.session.prev()) FV.render();
-    else FV.toast('Nothing earlier in this group');
+    if (FV.session.prev()) {
+      FV.render();
+      window.scrollTo(0, 0);
+    } else FV.toast('Nothing earlier in this group');
   };
 
   ACTIONS.markKnown = function () {
     FV.session.markKnown();
     FV.render();
+    window.scrollTo(0, 0);
   };
 
   ACTIONS.star = function () {

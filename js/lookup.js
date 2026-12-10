@@ -14,7 +14,7 @@
 
   var LK = { open: false, view: 'list', id: null, query: '' };
   var host = null;
-  var pull = { el: null, startY: 0, dy: 0, active: false, justDragged: false };
+  var pull = { el: null, surface: null, startY: 0, dy: 0, active: false, justDragged: false };
 
   function drawer() {
     if (!host) host = document.getElementById('lookup');
@@ -243,38 +243,62 @@
     /* The handle is the only drag surface — the card itself must keep
        scrolling normally. */
     document.addEventListener('pointerdown', function (e) {
-      var el = e.target.closest && e.target.closest('.pull-handle');
-      if (!el || (e.button !== undefined && e.button !== 0)) return;
-      pull.el = el;
+      if (e.button !== undefined && e.button !== 0) return;
+      var handle = e.target.closest && e.target.closest('.pull-handle');
+      var surface = null;
+      var visual = null;
+      if (handle) {
+        surface = handle;
+        visual = handle;
+      } else if (store.state.settings.pullLookup !== false && FV.session.canLookup()) {
+        /* Swiping down on the card itself should also work, but only when the
+           page is at the top — otherwise it is a normal scroll gesture. */
+        var card = e.target.closest('.lcard');
+        var sc = document.scrollingElement || document.documentElement;
+        var atTop = (window.scrollY || sc.scrollTop || 0) <= 1;
+        var blocked = !!e.target.closest('button, input, textarea, .tw, .opt, .acc, a');
+        if (card && atTop && !blocked) {
+          surface = card;
+          visual = document.querySelector('.pull-handle');
+        }
+      }
+      if (!surface) return;
+      pull.surface = surface;
+      pull.el = visual;
+      pull.ready = FV.session.canLookup();
       pull.startY = e.clientY;
       pull.dy = 0;
       pull.active = true;
-      el.classList.add('dragging');
+      if (visual) visual.classList.add('dragging');
       try {
-        el.setPointerCapture(e.pointerId);
+        surface.setPointerCapture(e.pointerId);
       } catch (err) {}
     }, { passive: false });
 
     document.addEventListener('pointermove', function (e) {
-      if (!pull.active || !pull.el) return;
-      var ready = pull.el.classList.contains('ready');
+      if (!pull.active) return;
       var dy = Math.max(0, e.clientY - pull.startY);
       pull.dy = dy;
-      var move = ready ? Math.min(dy, 92) : Math.min(dy * 0.25, 22);
-      pull.el.style.transform = 'translateY(' + move + 'px)';
+      if (pull.el) {
+        var move = pull.ready ? Math.min(dy, 92) : Math.min(dy * 0.25, 22);
+        pull.el.style.transform = 'translateY(' + move + 'px)';
+      }
       if (dy > 8) e.preventDefault();
     }, { passive: false });
 
     function release() {
-      if (!pull.active || !pull.el) return;
-      var el = pull.el;
-      var ready = el.classList.contains('ready');
+      if (!pull.active) return;
+      var visual = pull.el;
+      var ready = pull.ready;
       var threshold = ready ? 56 : 14;
       var dragged = pull.dy > 6;
       pull.active = false;
       pull.el = null;
-      el.classList.remove('dragging');
-      el.style.transform = '';
+      pull.surface = null;
+      if (visual) {
+        visual.classList.remove('dragging');
+        visual.style.transform = '';
+      }
       if (dragged) {
         /* Suppress the click that follows a drag, and clear the flag even if
            no click arrives. */

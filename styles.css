@@ -628,15 +628,15 @@ body.pop-open { overflow: hidden; }
 .pull-handle {
   align-self: center;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
-  width: 150px; padding: 3px 0 5px; margin: 0 auto 2px;
+  width: 100%; max-width: 340px; padding: 5px 0 7px; margin: 0 auto 2px;
   border: none; background: none; color: var(--text-3);
   touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
   transition: transform 0.16s ease-out;
 }
 .pull-handle.dragging { transition: none; cursor: grabbing; }
-.ph-bar { display: block; width: 30px; height: 4px; border-radius: 2px; background: var(--line); }
+.ph-bar { display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--line); }
 .pull-handle.ready .ph-bar { background: color-mix(in srgb, var(--brand) 65%, transparent); }
-.ph-label { font-size: 9.5px; letter-spacing: .03em; line-height: 1.2; }
+.ph-label { font-size: 10.5px; letter-spacing: .03em; line-height: 1.2; }
 .pull-handle.ready .ph-label { color: var(--brand); opacity: .78; }
 .pull-handle.locked .ph-label { opacity: .65; }
 

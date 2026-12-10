@@ -105,6 +105,9 @@
       '</div>';
     html += '<p class="note">Local data: ' + Math.round(store.sizeBytes() / 1024) + ' KB' +
       (store.storageOK ? '' : ' — <b>storage unavailable, changes are not being saved</b>') + '</p>';
+    var mainScript = document.querySelector('script[src*="main.js"]');
+    var build = mainScript && /v=([^&"]+)/.exec(mainScript.getAttribute('src') || '');
+    if (build) html += '<p class="note">Build ' + esc(build[1]) + '</p>';
     html += '</div>';
 
     html += '<h2>Sources &amp; credits</h2><div class="card">';
