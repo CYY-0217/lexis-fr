@@ -105,6 +105,40 @@
     b.innerHTML = LK.view === 'detail' ? detailHtml() : listHtml();
   }
 
+  /* iOS keeps the layout viewport at full height when the keyboard opens;
+     the visual viewport is the part actually on screen. Pin the sheet to it
+     so the input does not jump above the notch or hide behind the keyboard. */
+  function syncViewport() {
+    var h = drawer();
+    if (!h) return;
+    var vv = window.visualViewport;
+    h.style.top = (vv ? vv.offsetTop : 0) + 'px';
+    h.style.left = (vv ? vv.offsetLeft : 0) + 'px';
+    h.style.width = (vv ? vv.width : window.innerWidth) + 'px';
+    h.style.height = (vv ? vv.height : window.innerHeight) + 'px';
+    h.style.bottom = 'auto';
+  }
+
+  function onViewport() {
+    if (LK.open) syncViewport();
+  }
+
+  function bindViewport(on) {
+    if (on === !!LK.vpBound) return;
+    LK.vpBound = on;
+    if (window.visualViewport) {
+      if (on) {
+        window.visualViewport.addEventListener('resize', onViewport);
+        window.visualViewport.addEventListener('scroll', onViewport);
+      } else {
+        window.visualViewport.removeEventListener('resize', onViewport);
+        window.visualViewport.removeEventListener('scroll', onViewport);
+      }
+    }
+    if (on) window.addEventListener('resize', onViewport);
+    else window.removeEventListener('resize', onViewport);
+  }
+
   function render() {
     var h = drawer();
     if (!h) return;
@@ -139,6 +173,12 @@
     var h = drawer();
     if (h) h.classList.add('show');
     document.body.classList.add('pop-open');
+    bindViewport(true);
+    syncViewport();
+    /* The keyboard animates in after focus; keep the sheet pinned while it
+       settles instead of chasing the layout once. */
+    setTimeout(syncViewport, 80);
+    setTimeout(syncViewport, 320);
     return true;
   }
 
@@ -147,7 +187,13 @@
     if (h) {
       h.classList.remove('show');
       h.innerHTML = '';
+      h.style.top = '';
+      h.style.left = '';
+      h.style.width = '';
+      h.style.height = '';
+      h.style.bottom = '';
     }
+    bindViewport(false);
     LK.open = false;
     LK.id = null;
     if (!(FV.wordPopOpen && FV.wordPopOpen())) document.body.classList.remove('pop-open');
