@@ -575,3 +575,49 @@ table.conj td.on { background: color-mix(in srgb, var(--brand) 14%, transparent)
 .gprompt { font-size: 21px; line-height: 1.4; font-weight: 550; margin: 0 0 4px; }
 .gtrans { color: var(--text-2); font-size: 13.5px; margin: 0 0 12px; }
 .gexplain { color: var(--text-2); font-size: 13.5px; margin: 8px 0 0; }
+
+/* ------------------------------------------------------- spelling result */
+
+.spell-end { text-align: left; padding-top: 22px; justify-content: flex-start; overflow-y: auto; }
+.spell-end h2, .spell-end .big { text-align: center; }
+.spell-end .note { text-align: center; }
+.miss-list { width: 100%; margin: 14px 0 4px; border-top: 1px solid var(--fill-2); }
+.miss-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--fill-2);
+}
+.miss-word { display: flex; flex-direction: column; min-width: 0; font-size: 16px; font-weight: 550; }
+.miss-word .art { color: var(--text-2); font-weight: 500; margin-right: 5px; }
+.miss-word span { color: var(--text-2); font-size: 12.5px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.miss-count { color: var(--bad); font-weight: 650; font-size: 13.5px; flex: none; }
+.spell-end .end-actions { align-self: stretch; }
+
+/* -------------------------------------------------------- word lookup sheet */
+
+body.pop-open { overflow: hidden; }
+.wordpop {
+  position: fixed; inset: 0; z-index: 60; display: none;
+  align-items: flex-end; justify-content: center;
+  background: rgba(0, 0, 0, 0.28);
+}
+.wordpop.show { display: flex; }
+.wordpop-card {
+  width: 100%; max-width: 520px; background: var(--card);
+  border-radius: 16px 16px 0 0; padding: 16px 18px calc(16px + env(safe-area-inset-bottom));
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
+  animation: wp-up 0.18s ease-out;
+}
+@keyframes wp-up {
+  from { transform: translateY(24px); opacity: 0.6; }
+  to { transform: none; opacity: 1; }
+}
+.wp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.wp-title { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.wp-word { font-size: 26px; font-weight: 650; line-height: 1.2; }
+.wp-word .art { color: var(--text-2); font-weight: 500; margin-right: 4px; }
+.wp-ipa { color: var(--text-2); font-size: 14px; }
+.wp-seen { margin: 6px 0 0; font-size: 12.5px; color: var(--text-3); }
+.wp-gloss { margin: 10px 0 8px; font-size: 15.5px; }
+.wp-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.wp-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.wp-actions .btn.on { border-color: var(--brand); color: var(--brand); }

@@ -371,12 +371,13 @@
     }
 
     if (w.examples && w.examples.length) {
-      html += '<div class="card"><h4>Examples</h4>' + w.examples.map(function (e, i) {
+      html += '<div class="card"><h4>Examples</h4><p class="note">Tap a word — or select it — to look it up without leaving the page.</p>' +
+        w.examples.map(function (e, i) {
         var key = w.id + '|' + i;
         var fav = store.isFav(key);
         return (
           '<div class="lex">' +
-          '<p class="lex-fr">' + tokenize(e.fr, w) + '</p>' +
+          '<p class="lex-fr" data-lookup="1">' + tokenize(e.fr, w) + '</p>' +
           (e.en && store.state.settings.showExampleTrans ? '<p class="lex-en">' + esc(e.en) + '</p>' : '') +
           '<div class="lex-actions">' +
           '<button class="chip" data-act="speak" data-text="' + esc(e.fr) + '">' + ICON.speaker + ' Listen</button>' +
@@ -468,25 +469,165 @@
     FV.back();
   };
 
-  ACTIONS.lookup = function (d) {
+  /* --------------------------------------------------------- word popup
+
+     In the original, selecting a word in an example opens a native lookup
+     sheet instead of replacing the page. This is the web equivalent: tap a
+     word, or select it, and a bottom sheet shows the entry. "Full entry"
+     still goes to the dictionary page. */
+
+  var POP = null;
+  var POP_ID = null;
+  var POP_SEEN = '';
+
+  function popHost() {
+    if (!POP) POP = document.getElementById('wordpop');
+    return POP;
+  }
+
+  function findEntry(raw) {
+    var text = String(raw || '').trim();
+    if (!text) return null;
+    var low = text.toLowerCase();
     var forms = window.FV_FORMS || {};
-    var key = String(d.w || '').toLowerCase();
-    var id = forms[key] || forms[String(d.w || '')];
-    if (id && store.entry(id)) {
-      FV.backTo = FV.route.view;
-      FV.go('detail', { id: id });
-      return;
-    }
+    var id = forms[low] || forms[text];
+    if (id && store.entry(id)) return store.entry(id);
     var direct = store.list.filter(function (w) {
-      return w.fr.toLowerCase() === key;
+      return w.fr.toLowerCase() === low;
     });
-    if (direct.length) {
-      FV.backTo = FV.route.view;
-      FV.go('detail', { id: direct[0].id });
-      return;
+    return direct.length ? direct[0] : null;
+  }
+
+  function popHtml(w, seen) {
+    var st = store.peek(w.id);
+    var html = '<div class="wordpop-card" role="dialog" aria-modal="true" aria-label="Word lookup">';
+    html += '<div class="wp-head"><div class="wp-title">' +
+      '<b class="wp-word" lang="fr">' + FV.headword(w) + '</b>' +
+      (w.ipa ? '<span class="wp-ipa" lang="fr">/' + esc(w.ipa) + '/</span>' : '') +
+      '</div><button class="icon-btn" data-act="wordPopClose" aria-label="Close">' + ICON.close + '</button></div>';
+    if (seen && seen.toLowerCase() !== w.fr.toLowerCase()) {
+      html += '<p class="wp-seen">In the text: <b lang="fr">' + esc(seen) + '</b></p>';
     }
-    FV.toast('“' + d.w + '” is not in the dictionary');
+    html += '<p class="wp-gloss">' + esc((w.en || []).slice(0, 3).join('; ') || w.frDef || '—') + '</p>';
+    html += '<div class="wp-meta">' +
+      (w.pos ? '<span class="tag">' + esc(w.pos) + '</span>' : '') +
+      (w.gender ? '<span class="tag">' + (w.gender === 'f' ? 'feminine' : 'masculine') + '</span>' : '') +
+      (w.cefr ? '<span class="tag">' + esc(w.cefr) + '</span>' : '') +
+      '</div>';
+    html += '<div class="wp-actions">' +
+      '<button class="btn sm primary" data-act="wordPopOpen" data-id="' + esc(w.id) + '">Full entry</button>' +
+      '<button class="btn sm' + (st.starred ? ' on' : '') + '" data-act="wordPopStar" data-id="' + esc(w.id) + '">' +
+      (st.starred ? 'Saved' : 'Save word') + '</button>' +
+      '<button class="btn sm ghost" data-act="speak" data-text="' + esc(FV.headwordPlain(w)) + '" aria-label="Pronounce">' +
+      ICON.speaker + '</button>' +
+      '</div></div>';
+    return html;
+  }
+
+  FV.lookup = function (raw) {
+    var w = findEntry(raw);
+    if (!w) {
+      FV.toast('“' + String(raw || '').trim() + '” is not in the dictionary');
+      return null;
+    }
+    POP_ID = w.id;
+    POP_SEEN = String(raw || '').trim();
+    var host = popHost();
+    if (!host) {
+      FV.go('detail', { id: w.id });
+      return w;
+    }
+    host.innerHTML = popHtml(w, POP_SEEN);
+    host.classList.add('show');
+    document.body.classList.add('pop-open');
+    return w;
   };
+
+  FV.closeWordPop = function () {
+    var host = popHost();
+    if (!host) return;
+    host.classList.remove('show');
+    host.innerHTML = '';
+    document.body.classList.remove('pop-open');
+    POP_ID = null;
+  };
+
+  FV.wordPopOpen = function () {
+    var host = popHost();
+    return !!host && host.classList.contains('show');
+  };
+
+  ACTIONS.lookup = function (d) {
+    FV.lookup(d.w);
+  };
+
+  ACTIONS.wordPopClose = function () {
+    FV.closeWordPop();
+  };
+
+  ACTIONS.wordPopOpen = function (d) {
+    FV.closeWordPop();
+    if (FV.actions.openDict) FV.actions.openDict({ id: d.id });
+    else FV.go('dictEntry', { id: d.id });
+  };
+
+  ACTIONS.wordPopStar = function (d) {
+    var st = store.word(d.id);
+    st.starred = !st.starred;
+    store.save();
+    if (POP_ID === d.id) {
+      var w = store.entry(d.id);
+      var host = popHost();
+      if (w && host) host.innerHTML = popHtml(w, POP_SEEN);
+    }
+    FV.toast(st.starred ? 'Added to notebook' : 'Removed from notebook');
+  };
+
+  /* Selecting text inside a sentence opens the same sheet. The token buttons
+     inside examples cover a plain tap; this covers a deliberate selection. */
+  function selectedWord() {
+    var sel = window.getSelection && window.getSelection();
+    if (!sel || sel.isCollapsed) return null;
+    var text = String(sel.toString() || '').trim();
+    if (!text || text.length > 60) return null;
+    if (!/^[A-Za-zÀ-ÿŒœÆ'’\- ]+$/.test(text)) return null;
+    var node = sel.anchorNode;
+    var el = node && (node.nodeType === 3 ? node.parentElement : node);
+    if (!el || !el.closest || !el.closest('[data-lookup]')) return null;
+    return text.split(/\s+/)[0];
+  }
+
+  function selectionLookup() {
+    setTimeout(function () {
+      var raw = selectedWord();
+      if (!raw) return;
+      FV.lookup(raw);
+      var sel = window.getSelection && window.getSelection();
+      if (sel) sel.removeAllRanges();
+    }, 220);
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('mouseup', selectionLookup);
+    document.addEventListener('touchend', selectionLookup);
+    var bindPop = function () {
+      var host = popHost();
+      if (!host || host.dataset.bound) return;
+      host.dataset.bound = '1';
+      host.addEventListener('click', function (e) {
+        if (e.target === host) {
+          FV.closeWordPop();
+          return;
+        }
+        var t = e.target.closest('[data-act]');
+        if (!t) return;
+        var fn = FV.actions[t.dataset.act];
+        if (fn) fn(t.dataset, t, e);
+      });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindPop);
+    else bindPop();
+  }
 
   ACTIONS.saveNote = function (d) {
     var el = document.getElementById('noteInput');

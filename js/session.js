@@ -359,11 +359,18 @@
         mode: mode || 'spell',
         queue: FV.shuffle(list),
         pos: 0,
+        /* total is fixed for the round. A wrong word goes to the back of the
+           queue, but the denominator must not grow — that made a 20-word
+           round read "17 / 23" and told the learner nothing useful. */
         total: list.length,
+        solved: {},
+        solvedCount: 0,
+        misses: {},
+        missTotal: 0,
+        done: false,
         verdict: null,
         hint: false,
         draft: '',
-        wrongIds: [],
         owner: owner,
         resume: !!opts.resume,
         startedAt: now()
@@ -388,15 +395,19 @@
         strictAccent: s.strictAccent
       });
       S.draft = input;
-      if (r.empty) return null;
       S.verdict = r;
       var st = store.word(id);
       if (r.ok) {
         if (r.accentOnly) st.accentMiss = (st.accentMiss || 0) + 1;
         st.wrong = 0;
+        if (!S.solved[id]) {
+          S.solved[id] = 1;
+          S.solvedCount = (S.solvedCount || 0) + 1;
+        }
       } else {
         st.wrong = (st.wrong || 0) + 1;
-        if (S.wrongIds.indexOf(id) < 0) S.wrongIds.push(id);
+        S.misses[id] = (S.misses[id] || 0) + 1;
+        S.missTotal = (S.missTotal || 0) + 1;
       }
       store.save();
       persist();
@@ -428,7 +439,6 @@
       if (id && v && !v.ok) {
         if (S.queue[S.queue.length - 1] !== id) {
           S.queue.push(id);
-          S.total = S.queue.length;
           S.retries = (S.retries || 0) + 1;
           FV.toast('Back of the round — spell it again', 2000);
         }
@@ -447,17 +457,24 @@
     finishSpell: function () {
       var owner = S.owner;
       var resume = S.resume;
-      var wrong = S.wrongIds.slice();
+      var missTotal = S.missTotal || 0;
       bank();
-      S = null;
-      store.state.session = null;
-      store.save();
       if (resume && owner) {
         S = owner;
         S.startedAt = now();
+        if (missTotal) {
+          FV.toast('Spelling finished — ' + missTotal + ' miss' + (missTotal === 1 ? '' : 'es'), 2800);
+        }
         this.refreshQuestion();
         persist();
+        return;
       }
+      /* Keep the finished round in memory for the summary screen, but do not
+         save it: a completed spelling test is not a round to resume. */
+      S.done = true;
+      S.mode = 'spellDone';
+      store.state.session = null;
+      store.save();
     },
 
     /* ---------------------------------------------------------- drills */

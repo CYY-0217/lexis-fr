@@ -285,7 +285,6 @@
   function checkSpelling(input, entry, opts) {
     opts = opts || {};
     var got = normalize(input);
-    if (!got) return { ok: false, accentOnly: false, expected: '', empty: true };
 
     var bare = entry.fr;
     var withArt = entry.article
@@ -295,6 +294,10 @@
     var wantArticle = opts.withArticle && !!entry.article;
     var expected = wantArticle ? withArt : bare;
     var candidates = wantArticle ? [withArt] : [bare, withArt];
+
+    /* An empty submit is a legitimate "I don't know" — it reveals the answer
+       instead of being rejected. The caller records it as a miss. */
+    if (!got) return { ok: false, accentOnly: false, expected: expected, empty: true, articleMissing: false };
 
     var result = { ok: false, accentOnly: false, expected: expected, articleMissing: false };
 

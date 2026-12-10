@@ -112,9 +112,10 @@
       ex.map(function (e, i) {
         var key = w.id + '|' + i;
         var fav = store.isFav(key);
+        var fr = FV.uiAux && FV.uiAux.tokenize ? FV.uiAux.tokenize(e.fr, w) : FV.markForms(e.fr, w);
         return (
           '<div class="lex">' +
-          '<p class="lex-fr" lang="fr">' + FV.markForms(e.fr, w) + '</p>' +
+          '<p class="lex-fr" data-lookup="1" lang="fr">' + fr + '</p>' +
           (e.en && store.state.settings.showExampleTrans ? '<p class="lex-en">' + esc(e.en) + '</p>' : '') +
           '<div class="lex-actions">' +
           '<button class="chip" data-act="speak" data-text="' + esc(e.fr) + '">' + ICON.speaker + ' Listen</button>' +
@@ -489,6 +490,7 @@
     return function () {
       var S = FV.session.current;
       if (!S || S.mode !== mode) return '';
+      if (S.done) return spellDoneView(S);
       var id = FV.session.spellTarget();
       var w = id ? store.entry(id) : null;
       if (!w) {
@@ -505,7 +507,7 @@
       html +=
         '<div class="lnav">' +
         '<button class="icon-btn" data-act="quit" title="Close (Esc)" aria-label="Close">' + ICON.close + '</button>' +
-        '<span class="lnav-count">' + (S.pos + 1) + ' / ' + S.total + '</span>' +
+        '<span class="lnav-count">' + S.solvedCount + ' / ' + S.total + '</span>' +
         '<div class="lnav-right">' +
         '<button class="icon-btn" data-act="spellHint" title="Hint (Alt+T)" aria-label="Hint">' + ICON.more + '</button>' +
         '</div></div>';
@@ -527,7 +529,8 @@
         html +=
           '<div class="spell-answer' + (v.ok ? ' ok' : ' bad') + '" lang="fr">' + esc(v.expected) + '</div>' +
           (v.articleMissing ? '<p class="note">The article is part of the answer here.</p>' : '') +
-          (v.accentOnly ? '<p class="note">Right word, wrong accent — counted, and the review moves closer.</p>' : '');
+          (v.accentOnly ? '<p class="note">Right word, wrong accent — counted, and the review moves closer.</p>' : '') +
+          (v.empty ? '<p class="note">No answer — the word goes to the back of the round and counts as a miss.</p>' : '');
       }
       html += accentBar();
       html += '</div>';
@@ -541,8 +544,47 @@
     };
   }
 
+  /* End of a spelling round: the denominator stayed at the original count,
+     and the only number that grows is the per-word miss count. */
+  function spellDoneView(S) {
+    if (!S) return '';
+    var ids = Object.keys(S.misses || {}).sort(function (a, b) {
+      var d = S.misses[b] - S.misses[a];
+      if (d) return d;
+      var wa = store.entry(a);
+      var wb = store.entry(b);
+      return String(wa ? wa.fr : a).localeCompare(String(wb ? wb.fr : b));
+    });
+    var missTotal = S.missTotal || 0;
+    var html = '<div class="learn immersive"><div class="lcard end spell-end">';
+    html += '<h2>Spelling finished</h2>';
+    html += '<p class="big">' + S.total + ' words · ' +
+      (missTotal ? missTotal + ' miss' + (missTotal === 1 ? '' : 'es') : 'no misses') + '</p>';
+    if (ids.length) {
+      html += '<div class="miss-list">';
+      ids.forEach(function (id) {
+        var w = store.entry(id);
+        if (!w) return;
+        html +=
+          '<div class="miss-row">' +
+          '<div class="miss-word">' + FV.headword(w) +
+          '<span>' + esc((w.en || []).slice(0, 1).join('')) + '</span></div>' +
+          '<span class="miss-count">×' + S.misses[id] + '</span>' +
+          '</div>';
+      });
+      html += '</div>';
+    } else {
+      html += '<p class="note">Every word spelled right.</p>';
+    }
+    html += '<div class="end-actions"><button class="btn primary" data-act="spellDone">Done</button></div>';
+    return html + '</div></div>';
+  }
+
   VIEWS.spell = spellView('spell');
   VIEWS.dictate = spellView('dictate');
+  VIEWS.spellDone = function () {
+    return spellDoneView(FV.session.current);
+  };
 
   /* --------------------------------------------------------- drill views */
 
@@ -709,7 +751,7 @@
     if (!el) return;
     var r = FV.session.spellCheck(el.value);
     if (!r) {
-      FV.toast('Type something first');
+      FV.toast('Nothing to check');
       return;
     }
     FV.render();
@@ -718,7 +760,16 @@
   ACTIONS.spellNext = function () {
     FV.session.spellNext();
     var S = FV.session.current;
+    if (S && S.mode === 'spellDone') {
+      FV.go('spellDone');
+      return;
+    }
     FV.go(S && (S.mode === 'spell' || S.mode === 'dictate') ? S.mode : 'home');
+  };
+
+  ACTIONS.spellDone = function () {
+    FV.session.clearSaved();
+    FV.go('home');
   };
 
   ACTIONS.pickOption = function (d) {

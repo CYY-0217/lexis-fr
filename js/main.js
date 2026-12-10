@@ -16,8 +16,8 @@
   var renderDepth = 0;
 
   var IMMERSIVE = {
-    study: 1, spell: 1, dictate: 1, conj: 1, gender: 1, falsefriend: 1,
-    quiz: 1, swipe: 1, groupEnd: 1
+    study: 1, spell: 1, dictate: 1, spellDone: 1, conj: 1, gender: 1,
+    falsefriend: 1, quiz: 1, swipe: 1, groupEnd: 1
   };
 
   FV.route = { view: 'home', params: {} };
@@ -48,7 +48,7 @@
     if (tabbar) tabbar.hidden = immersive;
     var mapped = {
       detail: FV.backTo, study: 'home', spell: 'home', dictate: 'home',
-      conj: 'home', gender: 'home', falsefriend: 'home', quiz: 'home',
+      spellDone: 'home', conj: 'home', gender: 'home', falsefriend: 'home', quiz: 'home',
       search: 'home', words: 'books', swipe: 'home', stats: 'me', settings: 'me'
     }[v] || v;
     if (!tabbar) return;
@@ -222,10 +222,18 @@
       FV.actions.spellHint();
       return;
     }
+    if (key === 'escape' && FV.wordPopOpen && FV.wordPopOpen()) {
+      e.preventDefault();
+      FV.closeWordPop();
+      return;
+    }
     if (key === 'escape') {
       if (v === 'study' || v === 'spell' || v === 'dictate' || v === 'conj' || v === 'gender' || v === 'falsefriend' || v === 'quiz') {
         e.preventDefault();
         FV.actions.quit();
+      } else if (v === 'spellDone') {
+        e.preventDefault();
+        FV.actions.spellDone();
       } else if (v === 'swipe') {
         e.preventDefault();
         FV.actions.skimClose();
