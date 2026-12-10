@@ -567,7 +567,7 @@
         if (!w) return;
         html +=
           '<div class="miss-row">' +
-          '<div class="miss-word">' + FV.headword(w) +
+          '<div class="miss-word"><b lang="fr">' + FV.headword(w) + '</b>' +
           '<span>' + esc((w.en || []).slice(0, 1).join('')) + '</span></div>' +
           '<span class="miss-count">×' + S.misses[id] + '</span>' +
           '</div>';

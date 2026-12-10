@@ -587,6 +587,7 @@ table.conj td.on { background: color-mix(in srgb, var(--brand) 14%, transparent)
   padding: 10px 0; border-bottom: 1px solid var(--fill-2);
 }
 .miss-word { display: flex; flex-direction: column; min-width: 0; font-size: 16px; font-weight: 550; }
+.miss-word b { font-weight: 600; }
 .miss-word .art { color: var(--text-2); font-weight: 500; margin-right: 5px; }
 .miss-word span { color: var(--text-2); font-size: 12.5px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .miss-count { color: var(--bad); font-weight: 650; font-size: 13.5px; flex: none; }
