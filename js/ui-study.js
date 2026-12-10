@@ -49,7 +49,12 @@
   /* ---------------------------------------------------------- fragments */
 
   function topbar(S, id, st) {
-    var done = Math.min(S.finished.length + (S.queue.length ? 1 : 0), S.total);
+    /* Marked-known words leave the queue but still count as handled in this
+       group; otherwise a 20-word group ends at "9 / 20" and looks broken. */
+    var done = Math.min(
+      S.finished.length + S.retired.length + (S.queue.length ? 1 : 0),
+      S.total
+    );
     return (
       '<div class="lnav">' +
       '<button class="icon-btn" data-act="quit" title="Back (Esc)" aria-label="Back">' + ICON.back + '</button>' +
@@ -378,9 +383,10 @@
 
   function dots(S) {
     var n = Math.min(S.total, 12);
+    var filled = Math.min(n, S.finished.length + S.retired.length);
     var out = '<div class="ldots" aria-hidden="true">';
     for (var i = 0; i < n; i++) {
-      out += '<i class="' + (i < S.finished.length ? 'on' : '') + '"></i>';
+      out += '<i class="' + (i < filled ? 'on' : '') + '"></i>';
     }
     return out + '</div>';
   }
@@ -483,7 +489,7 @@
     var S = FV.session.current;
     if (!S) return '';
     var retired = S.retired.length;
-    var done = S.finished.length;
+    var done = Math.min(S.total, S.finished.length + retired);
     var left = sched.plan(store.state.bookId).newAvailable;
     var next = Math.min(store.state.settings.groupSize, left);
     return (
