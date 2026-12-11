@@ -4,6 +4,20 @@
 > 结论先行：**纯网页/PWA 做不到；iOS 原生 App 借助 Family Controls 可以做到“屏蔽选定的 App / 类别 / 网站，背完再解锁”，但不能真正锁死整台手机。**
 > 本文只做调研与交接设计，没有改产品代码。
 
+## 零、多邻国 Focus Mode 的实际形态（2026）
+
+多邻国在 2026 年 5 月公布并开始测试 **Focus Mode**，形态和你描述的一致：
+
+- **iOS 优先、opt-in 实验**；用户主动开启，不是默认功能。
+- 开启时授予 **Screen Time 权限**，然后**自己选择要屏蔽的 App**（任意数量）。
+- 设定每日目标：**1、2 或 3 节课**。
+- 在完成目标之前，选中的 App 被系统 shield 挡住；**只影响你选中的 App，不是整台手机的屏幕时间限制**。
+- 可以 **take a break**（临时解除）、随时改设置或关闭。
+- 技术上是 Apple 的 **Screen Time API**（Family Controls + ManagedSettings），不是 Duolingo 自己发明的锁机权限。
+- 目前公开信息以 **iOS** 为主；Android 是否支持未确认。
+
+所以它本质上是：**“选定 App 黑名单 + 每日学习目标 + 完成后解锁”**，不是“背不完就变砖”。这也正是 Lexis 可以复刻的形态。
+
 ## 一、先说结论
 
 | 问题 | 答案 |
@@ -11,11 +25,11 @@
 | PWA 能不能阻止我玩手机？ | **不能。** 网页没有任何权限屏蔽其他 App、系统设置或主屏幕。 |
 | 原生 iOS App 能不能？ | **能屏蔽选定的 App、App 类别、网站**，通过 Apple 的 Screen Time API（Family Controls / ManagedSettings / DeviceActivity）。 |
 | 能不能“背完单词前完全不能用手机”？ | **不能字面做到。** 电话、设置、紧急功能必须保留；机主本人也能在系统设置里关掉限制、删 App。 |
-| 能不能做到“背完前打不开 Instagram/TikTok/游戏/浏览器”？ | **可以。** 这是最现实、也最符合“限制玩手机”目标的做法。 |
+| 能不能做到“背完前打不开 Instagram/TikTok/游戏/浏览器”？ | **可以。** 多邻国 Focus Mode 已经证明了这条路；我们也走同一套 API。 |
 | 需要什么门槛？ | **Family Controls entitlement**，需要 Apple 审核批准；个人使用也要付费开发者账号（$99/年），通过 Xcode/TestFlight 安装。 |
 | 工作量 | 原型 **3–6 天**；等 entitlement 的时间不确定；上架审核另算。 |
 
-一句话：**能做到“锁住让你分心的 App”，做不到“锁住整台 iPhone”。**
+一句话：**能做到“锁住让你分心的 App”，做不到“锁住整台 iPhone”。多邻国 Focus Mode 就是这个形态，不是都市传说。**
 
 ## 二、Apple 允许什么
 
@@ -53,9 +67,11 @@ Apple 的 Screen Time API 分三块：
 
 ## 四、三种可选方案
 
-### 方案 A：原生伴生 App + Family Controls（推荐，如果真要做）
+### 方案 A：原生伴生 App + Family Controls（推荐；复刻多邻国 Focus Mode）
 
 **形态**：SwiftUI 壳 + `WKWebView` 加载现有 Lexis；原生层负责 Screen Time 授权、选择要屏蔽的 App、加/解 shield。学习目标仍由现有 web 逻辑计算，通过 JS bridge 告诉原生“今天完成了”。
+
+这和 Duolingo Focus Mode 是同一套机制：**你自己选 App，设每日目标（1/2/3 组或 N 个词），完成前 shield，完成后解除，可 take a break。**
 
 **流程**：
 
@@ -128,7 +144,7 @@ Apple 的 Screen Time API 分三块：
 
 1. **先做方案 B 一周**：手动 App 限制 + 家人保管密码 + Lexis 始终允许。先验证“限制真的能帮我”，再投入原生开发。
 2. 如果验证有效，**做方案 A 的窄版**：只屏蔽你点名的 5–10 个 App/类别，不做“全手机锁”，不做防卸载，不做 MDM。
-3. 把“完成目标”定义得简单：每日新词目标 + 到期复习清空，二者完成即解锁；不要做复杂的积分/时长经济。
+3. 把“完成目标”定义得简单，并对齐多邻国的“1/2/3 节课”：Lexis 里 **1 节 = 1 组（20 词）或 1 次复习会话**；每日目标设 1/2/3 节。不要用“清空所有到期复习”当目标，复习多的时候会永远解锁不了。
 4. 设计上永远保留电话/信息/地图/健康/紧急功能；不要试图做“变砖”式限制，Apple 也不会允许。
 
 ## 九、给下一轮接手的人
@@ -147,3 +163,6 @@ Apple 的 Screen Time API 分三块：
 - ShieldSettings.ActivityCategoryPolicy（含 `.all(except:)`）: <https://developer.apple.com/documentation/managedsettings/shieldsettings/activitycategorypolicy>
 - DeviceActivity: <https://developer.apple.com/documentation/deviceactivity>
 - Apple Screen Time 使用说明: <https://support.apple.com/en-us/108416>
+- Duolingo Focus Mode（官方 LinkedIn 公告）: <https://www.linkedin.com/posts/duolingo_a-new-feature-weve-been-working-on-is-coming-activity-7449441011409489923-qUrh>
+- Duolingo Focus Mode（iOS opt-in 实验说明）: <https://www.reddit.com/r/duolingo/comments/1r0od5f/focus_mode_on_ios_help_us_with_an_optin_experiment/>
+- Duolingo Focus Mode（媒体报道）: <https://www.tubefilter.com/2026/05/20/duolingo-focus-mode-screen-time-cap-limit/>
